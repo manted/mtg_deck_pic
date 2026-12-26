@@ -88,16 +88,44 @@ The individual card image can be in `png`, `jpg` or `jpeg` format.
 ### Deck Picture Background
 The background of the generated image is `/img/background.jpg`. You can replace it with any image of your choice and regenerate the deck pictures.
 
+## Commander (EDH) decks
+100-card Commander decks are supported. Just put all 100 cards in the decklist file (Commander has no sideboard) and run the program as usual — a 100-card list is detected automatically and rendered as a 10x10 grid.
+
 ## Limitations
-- Main deck size has to be exactly 60 or 80. Sideboard size has to be exactly 15.
+- Deck size has to be exactly 60 or 80 cards plus a 15-card sideboard, or exactly 100 cards for Commander (no sideboard).
 - Split card names with `/` in them are not working at the moment. eg: Fire // Ice. You can use a different name without the `/` in the decklists and image names in `/img` folder. eg: Fire Ice.
 - Cards that are in the decklists but are not in the `/img` folder will be left blank in the generated deck picture.
 - Same card image is used for each card name in the decklist, if you want to have different versions of a card, you can give them different names. For example, you have Island_1.png and Island_2.png, and use them as different cards in your decklist.
 
 ## Compile executables
+You need [Go](https://go.dev/dl/) installed. From the repo folder:
+
+```sh
+# macOS, Apple Silicon (M1/M2/M3/M4)
+GOOS=darwin GOARCH=arm64 go build -o deck_pic_generator .
+
+# macOS, Intel
+GOOS=darwin GOARCH=amd64 go build -o deck_pic_generator .
+
+# Windows (64-bit)
+GOOS=windows GOARCH=amd64 go build -o deck_pic_generator.exe .
 ```
-// mac
-go build -o deck_pic_generator main.go
-// windows
-GOOS=windows GOARCH=amd64 go build -o deck_pic_generator.exe
+
+Note the `.` at the end (build the whole package, not just main.go — the program is split across several .go files).
+
+You can cross-compile for another platform from any machine: e.g. on a Mac you can build the Windows .exe with the Windows command above, and vice versa.
+
+## Run without compiling
+If you have Go installed you can also run it directly without building an executable:
+
+```sh
+go run . -deck grixis_delver
+go run . -deck my_commander_deck -d   # -d downloads missing card images from Scryfall
+```
+
+Or run a pre-built executable as described in [Usage](#usage) above:
+
+```sh
+./deck_pic_generator -deck grixis_delver        # macOS
+deck_pic_generator.exe -deck grixis_delver      # Windows
 ```
