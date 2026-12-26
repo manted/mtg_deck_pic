@@ -154,7 +154,11 @@ func generateDeckPic(deck *Deck) *image.RGBA {
 	canvas := image.Rectangle{image.Point{0, 0}, image.Point{ImgWidth * cols, height}}
 	rgba := image.NewRGBA(canvas)
 
-	renderBackground(rgba, canvas)
+	// A Commander deck fills the whole 10x10 canvas, so the background
+	// would be completely covered — skip rendering it.
+	if !deck.Commander {
+		renderBackground(rgba, canvas)
+	}
 
 	for i, cardName := range deck.Maindeck {
 		drawCard(rgba, deck, cardName, i%cols, i/cols, 0, 0)
