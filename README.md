@@ -7,6 +7,11 @@ other versions from your collection.
 Supported layouts: **60 cards + 15 sideboard**, **80 cards + 15 sideboard**, and
 now **100-card Commander decks** (a 10×10 picture, with no sideboard).
 
+You do not need programming experience. There are three steps:
+**download the program → add your card images and a decklist → run it to make a picture**.
+The program does not have a separate app window; the instructions below show
+exactly what to click and type. You do not need to understand the commands.
+
 ## 1. Download the program
 
 You do **not** need Git, Go, or any programming tools to use it. Download the
@@ -18,6 +23,21 @@ executable for your computer and put it in a new folder, for example `MTGDeckPic
 | Mac with an Intel processor | [deck_pic_generator_intel](deck_pic_generator_intel?raw=true) |
 | Windows PC with an Intel or AMD processor (x64) | [deck_pic_generator.exe](deck_pic_generator.exe?raw=true) |
 | Windows PC with an ARM processor (ARM64) | [deck_pic_generator_arm64.exe](deck_pic_generator_arm64.exe?raw=true) |
+
+**Not sure which download to choose?**
+
+- **Mac:** click the Apple menu ** → About This Mac**. If you see **Chip** and an
+  Apple chip name, choose the first download. If you see **Processor** and
+  **Intel**, choose the second. [Apple's illustrated guide](https://support.apple.com/en-us/116943).
+- **Windows:** open **Start → Settings → System → About**. Under **Device
+  specifications**, find **System type**. Choose `deck_pic_generator.exe` for
+  **x64-based processor**, or `deck_pic_generator_arm64.exe` for **ARM-based
+  processor**. These downloads require 64-bit Windows.
+  [Microsoft's guide](https://support.microsoft.com/en-us/windows/experience/compatibility/32-bit-and-64-bit-windows-frequently-asked-questions).
+
+Each download works on compatible computers of that type; it is not tied to the
+computer used to build it. You do not need to generate your own copy just because
+you have a different model of Mac or PC.
 
 If GitHub shows a file page instead of downloading, click **Download raw file**.
 Keep the downloaded filename as shown in the table.
@@ -110,6 +130,12 @@ chmod +x ./deck_pic_generator_intel
 Replace `my_deck` with your decklist's filename **without** `.txt`. If the name
 contains spaces, put it in quotes: `-deck "My Commander Deck"`.
 
+If macOS blocks it because the developer cannot be verified, this download is
+not signed or notarized by Apple. If you trust your download from this
+repository, use Apple's per-app instructions under **System Settings → Privacy
+& Security → Open Anyway**, then run the command again. See
+[Apple's illustrated instructions](https://support.apple.com/en-us/102445).
+
 ### On Windows
 
 To choose any decklist and see messages from the program:
@@ -127,6 +153,9 @@ Replace `my_deck` with your decklist's filename **without** `.txt`. Use quotes
 for spaces, for example `-deck "My Commander Deck"`. On Windows ARM64, use
 `deck_pic_generator_arm64.exe` instead of `deck_pic_generator.exe`.
 
+<details>
+<summary>Already use PowerShell or Git Bash? Click here for those commands.</summary>
+
 If you prefer **PowerShell**, open it in that same folder and use the `.\` prefix:
 
 ```powershell
@@ -138,6 +167,8 @@ If you already use **Git Bash**, open it in that folder and run:
 ```sh
 ./deck_pic_generator.exe -deck my_deck
 ```
+
+</details>
 
 **Can I double-click the Windows executable?** Yes. Double-clicking supplies no
 arguments, so it always reads `decklist/grixis_delver.txt` and writes
@@ -155,6 +186,20 @@ photo viewer. Running the same deck again **replaces** the existing JPEG.
 Omitting `-deck` uses `grixis_delver`. The commands above assume you are inside
 the folder containing `img/` and `decklist/`. You can optionally use
 `-dir "path/to/another/folder"` to select a different data folder.
+
+## If something does not work
+
+| What you see | What to do |
+| --- | --- |
+| No picture after double-clicking on Windows | Run it from Command Prompt using step 3 so the message stays visible. |
+| A message that the decklist cannot be opened | Check that `my_deck.txt` is inside `decklist`, and that you used `-deck my_deck`. Check for a hidden extra `.txt` extension. |
+| A message about the number of cards | Add the quantities in the text file. The total must be exactly 75, 95, or 100. |
+| Blank spaces in the picture | Check the warning for the card name, then check its image filename and file format in `img/`. |
+| `Permission denied` on Mac | Run the `chmod +x` command in the Mac instructions, using the name of your downloaded file. |
+| The command or program cannot be found | Make sure Terminal or Command Prompt is open in your `MTGDeckPic` folder, and use the exact downloaded filename. |
+
+If you still need help, [open an issue](https://github.com/manted/mtg_deck_pic/issues)
+and include your computer type, the command you used, and the full error message.
 
 ## Commander decks: 100 cards
 
@@ -204,38 +249,83 @@ on the next run. A corrupt local image must be replaced or removed manually.
   `Fire Ice` and supply `Fire Ice.png` yourself. Aliases may not match Scryfall,
   so automatic downloading may not work for them.
 
-## For developers: build from source
+## Optional: build the program yourself
 
-Regular users can use the checked-in executables above. This section is for
-people who want to change the code or rebuild the program.
+**You can skip this entire section if you downloaded the program above.**
+Building means turning the source code into a runnable program. It requires
+installing **Go** and downloading the source code. Running an already-built
+program does not require Go. A different brand or model of computer alone is
+not a reason to rebuild.
 
-Install [Go](https://go.dev/dl/) and run commands from the repository root.
-`.go-version` records **Go 1.24.5**, the compiler used for the bundled
-executables. `go.mod` declares a minimum source-language version of Go 1.18.
+<details>
+<summary>I want to build it myself — show the steps</summary>
 
-Build an executable for **your current machine**:
+1. Install [Go from its official website](https://go.dev/dl/). Select a download
+   for your operating system and processor (the same information you checked
+   in step 1 above). On Mac, open the `.pkg` installer; on Windows, use the
+   `.msi` installer where available. Follow the [official installation
+   instructions](https://go.dev/doc/install). Go must support your OS version.
+2. Close and reopen Terminal on Mac or Command Prompt on Windows after
+   installation. Type `go version` and press Return/Enter. It should print a
+   Go version. If it says the command cannot be found, finish the Go installation
+   before continuing.
+3. On this repository's main page, click **Code → Download ZIP** and extract the
+   downloaded file. Building needs this source-code folder; downloading only
+   the executable is not enough. You do not need Git, Docker, or Make.
+4. Open Terminal or Command Prompt **inside the extracted folder that contains
+   `go.mod`**, using the same folder-opening steps from the run instructions
+   above. Keep all the source files together.
+5. Copy the command for your computer below and press Return/Enter. The first
+   build needs internet access so Go can download the project's library.
+
+On Mac:
 
 ```sh
-# Mac / Linux
 go build -o deck_pic_generator .
 ```
 
+On Windows (Command Prompt or PowerShell):
+
 ```powershell
-# Windows
 go build -o deck_pic_generator.exe .
 ```
+
+When the command finishes successfully, it normally prints nothing. The new
+program is in that same folder and replaces the file with the same name. It
+uses the platform of your installed Go toolchain. Run your new build with
+`./deck_pic_generator -deck my_deck` on Mac, or
+`deck_pic_generator.exe -deck my_deck` in Windows Command Prompt. Even on an
+Intel Mac, this particular build command names the output `deck_pic_generator`.
+Your `img/` and `decklist/` folders work exactly as described above.
+
+`.go-version` records **Go 1.24.5**, the compiler used for the included
+executables; this file does not install Go for you. `go.mod` declares a minimum
+source-language version of Go 1.18.
 
 The final `.` includes **all application Go files**, including `deck.go`,
 `render.go`, and `image_resolver.go`. Building only `main.go` is insufficient.
 
-The new `cmd/build` helper builds **all four target platforms**, regardless of
+### For maintainers: build the four downloads
+
+The `cmd/build` helper builds **all four target platforms**, regardless of
 which machine you run it on:
 
 ```sh
 go run ./cmd/build
 ```
 
-This writes platform-named executables into `dist/` (ignored by Git). To refresh
+This creates a `dist` folder with the four programs below. Choose the matching
+program for your computer; share the others with users of those computer types.
+Place the selected program alongside your `img/` and `decklist/` folders.
+
+| Computer | File inside `dist/` |
+| --- | --- |
+| Apple Silicon Mac | `deck_pic_generator-darwin-arm64` |
+| Intel Mac | `deck_pic_generator-darwin-amd64` |
+| Windows x64 | `deck_pic_generator-windows-amd64.exe` |
+| Windows ARM64 | `deck_pic_generator-windows-arm64.exe` |
+
+The `dist/` folder is ignored by Git. To refresh
 the four **checked-in executables** in the repository root instead, run:
 
 ```sh
@@ -258,3 +348,5 @@ With Make installed, `make build`, `make test`, `make dist`, and `make bundled`
 are shortcuts. The executables are unsigned command-line programs; an OS may
 show a security prompt. Cross-compilation verifies a build, not execution on
 another OS.
+
+</details>
