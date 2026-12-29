@@ -6,11 +6,11 @@ import (
 	"image/draw"
 	"image/jpeg"
 	"image/png"
+	"math/rand"
 	"os"
 	"time"
 
 	"github.com/nfnt/resize"
-	"golang.org/x/exp/rand"
 )
 
 const (
@@ -125,9 +125,9 @@ func main1() {
 		"Yorion, Sky Nomad",
 	}
 
-	rand.Seed(uint64(time.Now().UnixNano()))
+	random := rand.New(rand.NewSource(time.Now().UnixNano()))
 	for i := range cards {
-		j := rand.Intn(i + 1)
+		j := random.Intn(i + 1)
 		cards[i], cards[j] = cards[j], cards[i]
 	}
 
