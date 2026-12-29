@@ -1,165 +1,87 @@
 package main
 
 import (
-	"bufio"
+	"errors"
 	"flag"
 	"fmt"
 	"image"
-	"image/draw"
 	"image/jpeg"
+	"io"
 	"os"
-	"strconv"
+	"path/filepath"
 	"strings"
-
-	"github.com/nfnt/resize"
 )
 
 const (
-	DefaultDeckName             = "grixis_delver"
-	MaindeckSize60              = 60
-	MaindeckSize80              = 80
-	NumOfSideboardCards         = 15
-	Col60                       = 12
-	Col80                       = 16
-	ImgWidth                    = 160
-	ImgHeight                   = 224
-	SideboardGap                = 20
-	NumOfSizeboardFirstRowCards = 7
-	ImgDir                      = "img"
+	DefaultDeckName = "grixis_delver"
+	ImgDir          = "img"
 )
 
-type Deck struct {
-	Maindeck   []string
-	Sideboard  []string
-	CardImgMap map[string]image.Image
-}
-
-func readDecklist(deckName string, withDownload bool) (*Deck, error) {
-	file, err := os.Open(fmt.Sprintf("decklist/%s.txt", deckName))
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-
-	deck := &Deck{
-		CardImgMap: map[string]image.Image{},
-	}
-	scanner := bufio.NewScanner(file)
-	decklist := []string{}
-	for scanner.Scan() {
-		line := scanner.Text()
-		if strings.HasPrefix(line, "//") {
-			continue
-		}
-		lineParts := strings.Split(line, " ")
-		numOfCopiesStr := lineParts[0]
-		numOfCopies, err := strconv.Atoi(numOfCopiesStr)
-		if err != nil {
-			return nil, err
-		}
-		cardName := line[len(numOfCopiesStr)+1:]
-		for i := 0; i < numOfCopies; i++ {
-			decklist = append(decklist, cardName)
-		}
-		_, ok := deck.CardImgMap[cardName]
-		if !ok {
-			img, err := getImage(cardName, withDownload)
-			if err != nil {
-				fmt.Println(err)
-				continue
-			}
-			resizedImg := resize.Resize(ImgWidth, ImgHeight, img, resize.Lanczos3)
-			deck.CardImgMap[cardName] = resizedImg
-		}
-	}
-
-	if err := scanner.Err(); err != nil {
-		return nil, err
-	}
-
-	totalCards := len(decklist)
-	deck.Maindeck = decklist[:totalCards-NumOfSideboardCards]
-	deck.Sideboard = decklist[totalCards-NumOfSideboardCards:]
-	return deck, nil
-}
-
 func main() {
-	deckName := flag.String("deck", DefaultDeckName, "decklist file name")
-	withDownload := flag.Bool("d", false, "download missing images from Scryfall")
-	flag.Parse()
-	fmt.Printf("Generating deck pic for %s\n", *deckName)
-	fmt.Println("Download from Scryfall?:", *withDownload)
-	deck, err := readDecklist(*deckName, *withDownload)
-	if err != nil {
-		fmt.Println(err)
-		return
+	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		os.Exit(1)
 	}
-	maindeckSize := len(deck.Maindeck)
-	col := Col60
-	if maindeckSize == MaindeckSize80 {
-		col = Col80
-	}
-	sideboardHeight := ImgHeight * 2
-	bottomRightPoint := image.Point{ImgWidth * col, ImgHeight*maindeckSize/col + sideboardHeight + SideboardGap}
-	// whole image container
-	r := image.Rectangle{image.Point{0, 0}, bottomRightPoint}
-	rgba := image.NewRGBA(r)
-	// render background
-	bgImgFile, err := os.Open(ImgDir + "/" + "background.jpg")
-	if err != nil {
-		fmt.Println(err)
-	} else {
-		bgImg, err := jpeg.Decode(bgImgFile)
-		if err != nil {
-			fmt.Println(err)
-		} else {
-			resizedBgImg := resize.Resize(uint(r.Bounds().Dx()), 0, bgImg, resize.Lanczos3)
-			startingPoint := image.Point{0, r.Dy() - resizedBgImg.Bounds().Dy()}
-			bound := image.Rectangle{startingPoint, startingPoint.Add(resizedBgImg.Bounds().Size())}
-			draw.Draw(rgba, bound, resizedBgImg, image.Point{0, 0}, draw.Src)
-		}
-	}
-	// render main deck
-	for i, cardName := range deck.Maindeck {
-		row := i % col
-		col := i / col
-		startingPoint := image.Point{row * ImgWidth, col * ImgHeight}
-		bound := image.Rectangle{startingPoint, startingPoint.Add(image.Point{ImgWidth, ImgHeight})}
-		cardImg, ok := deck.CardImgMap[cardName]
-		if ok {
-			draw.Draw(rgba, bound, cardImg, image.Point{0, 0}, draw.Src)
-		}
-	}
-	// render sideboard
-	maindeckRows := maindeckSize / col
-	sideboardGapLeft := (r.Dx() - ImgWidth*NumOfSizeboardFirstRowCards) / 2
-	for i, cardName := range deck.Sideboard[:NumOfSizeboardFirstRowCards] {
-		startingPoint := image.Point{sideboardGapLeft + ImgWidth*i, maindeckRows*ImgHeight + SideboardGap}
-		bound := image.Rectangle{startingPoint, startingPoint.Add(image.Point{ImgWidth, ImgHeight})}
-		cardImg, ok := deck.CardImgMap[cardName]
-		if ok {
-			draw.Draw(rgba, bound, cardImg, image.Point{0, 0}, draw.Src)
-		}
-	}
-	sideboardGapLeft = (r.Dx() - ImgWidth*8) / 2
-	for i, cardName := range deck.Sideboard[NumOfSizeboardFirstRowCards:] {
-		startingPoint := image.Point{sideboardGapLeft + ImgWidth*i, maindeckRows*ImgHeight + SideboardGap + ImgHeight}
-		bound := image.Rectangle{startingPoint, startingPoint.Add(image.Point{ImgWidth, ImgHeight})}
-		cardImg, ok := deck.CardImgMap[cardName]
-		if ok {
-			draw.Draw(rgba, bound, cardImg, image.Point{0, 0}, draw.Src)
-		}
-	}
-	// create final image
-	outputFileName := fmt.Sprintf("./decklist/%s.jpg", *deckName)
-	out, err := os.Create(outputFileName)
-	if err != nil {
-		fmt.Println(err)
-	}
+}
 
-	var opt jpeg.Options
-	opt.Quality = 60
+func run(args []string, stdout, stderr io.Writer) error {
+	flags := flag.NewFlagSet("deck_pic_generator", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	deckName := flags.String("deck", DefaultDeckName, "decklist filename without .txt")
+	directory := flags.String("dir", ".", "folder containing decklist/ and img/")
+	download := flags.Bool("d", false, "download missing images from Scryfall")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if flags.NArg() != 0 {
+		return fmt.Errorf("unexpected arguments: %s", strings.Join(flags.Args(), " "))
+	}
+	if err := validateFilename(*deckName); err != nil {
+		return fmt.Errorf("invalid -deck: %w", err)
+	}
+	inputPath := filepath.Join(*directory, "decklist", *deckName+".txt")
+	input, err := os.Open(inputPath)
+	if err != nil {
+		return err
+	}
+	deck, parseErr := parseDecklist(input)
+	closeErr := input.Close()
+	if parseErr != nil {
+		return fmt.Errorf("%s: %w", inputPath, parseErr)
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	imageDir := filepath.Join(*directory, ImgDir)
+	loader := imageLoader{directory: imageDir}
+	if *download {
+		loader.download = newScryfallDownloader().download
+	}
+	cards := loadCardImages(deck, loader.load, stderr)
+	background, err := readImage(filepath.Join(imageDir, "background.jpg"))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		fmt.Fprintln(stderr, "Warning: background:", err)
+	}
+	outputPath := filepath.Join(*directory, "decklist", *deckName+".jpg")
+	if err := writeJPEG(outputPath, renderDeck(deck, cards, background)); err != nil {
+		return fmt.Errorf("save deck picture: %w", err)
+	}
+	fmt.Fprintf(stdout, "Generated %s (%d main, %d sideboard)\n", outputPath, len(deck.Maindeck), len(deck.Sideboard))
+	return nil
+}
 
-	jpeg.Encode(out, rgba, &opt)
-	fmt.Printf("Successfully generated %s\n", outputFileName)
+func writeJPEG(path string, picture image.Image) error {
+	output, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	encodeErr := jpeg.Encode(output, picture, &jpeg.Options{Quality: 85})
+	closeErr := output.Close()
+	if encodeErr != nil {
+		return encodeErr
+	}
+	return closeErr
 }
