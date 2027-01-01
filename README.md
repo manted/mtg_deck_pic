@@ -43,15 +43,17 @@ If GitHub shows a file page instead of downloading, click **Download raw file**.
 Keep the downloaded filename as shown in the table.
 
 Alternatively, download the entire repository using **Code → Download ZIP**
-and extract it. This includes the executables, example decklists, and example
-card images, so you can try `grixis_delver` immediately.
+and extract it. This `images` branch now keeps the full card collection in the
+separate [mtg_card_pics repository](https://github.com/manted/mtg_card_pics).
+It includes executables and decklists; add your own images or use the optional
+library below before generating a picture.
 
 ![Where to download the repository](screenshots/download.png)
 
 ## 2. Add your card images and decklist
 
 Inside the folder containing the executable, create two folders named exactly
-`img` and `decklist`. If you downloaded the whole repository, they already exist.
+`img` and `decklist`. Create either folder if it is missing.
 
 ```text
 MTGDeckPic/
@@ -214,9 +216,33 @@ or color identity.
 
 The repository includes [commander_demo.txt](decklist/commander_demo.txt) and
 its [generated picture](decklist/commander_demo.jpg). This sample uses 100 cards
-from the included images, with intentional repeats to demonstrate the layout;
-it is not a legal Commander deck. If you downloaded the whole repository, try
+from the image library, with intentional repeats to demonstrate the layout;
+it is not a legal Commander deck. After setting up the library below, try
 `-deck commander_demo`.
+
+## Optional: use my separate card collection
+
+My full collection now lives in
+[mtg_card_pics](https://github.com/manted/mtg_card_pics). This `images` branch no
+longer tracks pictures under `img/`. Existing users can keep their own ordinary
+`img/` folder and continue using the generator unchanged.
+
+On my Mac, `img` is a local symlink to `../mtg_card_pics/img`, so adding or
+updating a picture in that library makes it available immediately. Local Git
+sparse-checkout settings keep that link intact when changing branches, including
+branches which still track example pictures. No manual sync command is needed.
+See the image library README for setup, backup, and undo instructions.
+
+The command and output location remain the same:
+
+```sh
+./deck_pic_generator -deck bant_beans
+```
+
+This reads `decklist/bant_beans.txt` and writes `decklist/bant_beans.jpg`. New
+pictures downloaded with `-d` also go into the linked library. Commit and push
+photo changes from `mtg_card_pics` to back them up. The migration does not rewrite
+this repository's existing history; historical image versions remain there.
 
 ## Optional: download missing card images
 
